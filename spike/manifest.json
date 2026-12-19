@@ -1,0 +1,10 @@
+{
+  "name": "Lumen test",
+  "short_name": "Lumen test",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbfaf7",
+  "theme_color": "#fbfaf7",
+  "icons": [{ "src": "icon.png", "sizes": "700x700", "type": "image/png" }]
+}

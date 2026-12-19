@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lumen test">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Lumen test</title>
+<!-- THROWAWAY experiment for Lumen Sync (plan 1, task 6). Not the real app. -->
+<style>
+  :root { color-scheme: light; }
+  body { font: 15px/1.45 -apple-system, system-ui, sans-serif; margin: 0; background: #fbfaf7; color: #1f2430;
+         padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 24px); }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .who { color: #555; margin-bottom: 12px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { font: inherit; font-weight: 600; padding: 12px 8px; border-radius: 12px; border: 1px solid #d7d2c8;
+           background: #fff; color: #1f2430; }
+  button.primary { background: #e8590c; color: #fff; border-color: #e8590c; grid-column: 1 / -1; }
+  button:active { opacity: .6; }
+  #log { margin-top: 14px; font: 12px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-word;
+         background: #fff; border: 1px solid #e3ded4; border-radius: 12px; padding: 10px; }
+  .row { border-bottom: 1px solid #eee; padding: 4px 0; }
+  .bad { color: #b42318; } .ok { color: #067647; }
+  a { color: #e8590c; }
+</style>
+</head>
+<body>
+<h1>Lumen sync test</h1>
+<div class="who" id="who">Not signed in</div>
+<div class="grid">
+  <button class="primary" id="signin">Sign in with Google</button>
+  <button id="create">Create test file</button>
+  <button id="list">List files</button>
+  <button id="renew">Renew</button>
+  <button id="storage">Storage</button>
+  <button id="idb">Store 50 MB (IndexedDB)</button>
+  <button id="opfs">Store 50 MB (OPFS)</button>
+  <button id="copy">Copy log</button>
+  <button id="clear">Clear test data</button>
+</div>
+<p><a href="text.html">Text selection test →</a></p>
+<div id="log"></div>
+
+<script type="module">
+const CLIENT_ID = '927106703463-6qfod1agpji7j9n1ov2joh8b9h415509.apps.googleusercontent.com';
+const WORKER = 'https://lumen-auth.moemenelsayeh.workers.dev';
+const REDIRECT = 'https://moemen-ali.github.io/lumen/spike/';
+const SCOPES = 'openid email https://www.googleapis.com/auth/drive.file';
+const DRIVE = 'https://www.googleapis.com/drive/v3';
+const FOLDER = 'Lumen-spike';
+
+const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const $ = id => document.getElementById(id);
+
+// --- tiny IndexedDB key/value store (also keeps the log, so it survives across days) ---
+const dbp = new Promise((resolve, reject) => {
+  const r = indexedDB.open('lumen-spike', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('blobs'); };
+  r.onsuccess = () => resolve(r.result);
+  r.onerror = () => reject(r.error);
+});
+async function tx(store, mode, fn) {
+  const db = await dbp;
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(store, mode);
+    const req = fn(t.objectStore(store));
+    t.oncomplete = () => resolve(req && req.result);
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error || new Error('aborted'));
+  });
+}
+const kvGet = k => tx('kv', 'readonly', s => s.get(k));
+const kvSet = (k, v) => tx('kv', 'readwrite', s => s.put(v, k));
+const kvDel = k => tx('kv', 'readwrite', s => s.delete(k));
+
+async function log(msg, cls = '') {
+  const line = `${new Date().toISOString().replace('T', ' ').slice(0, 19)} [${standalone() ? 'home-screen' : 'browser'}] ${msg}`;
+  const all = (await kvGet('log')) || [];
+  all.push({ line, cls });
+  await kvSet('log', all.slice(-300));
+  render(all);
+}
+function render(all) {
+  $('log').innerHTML = '';
+  for (const { line, cls } of all.slice().reverse()) {
+    const d = document.createElement('div');
+    d.className = 'row ' + cls;
+    d.textContent = line;
+    $('log').append(d);
+  }
+}
+const ok = m => log(m, 'ok');
+const bad = m => log(m, 'bad');
+
+// --- PKCE ---
+const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const randomText = n => b64url(crypto.getRandomValues(new Uint8Array(n)));
+
+async function signIn() {
+  const verifier = randomText(48);
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  const state = randomText(16);
+  await kvSet('pkce', { verifier, state, at: Date.now() });
+  await log('Going to Google sign-in…');
+  const q = new URLSearchParams({
+    client_id: CLIENT_ID, redirect_uri: REDIRECT, response_type: 'code', scope: SCOPES,
+    access_type: 'offline', prompt: 'consent', code_challenge: challenge, code_challenge_method: 'S256', state,
+  });
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+}
+
+async function worker(path, body) {
+  const res = await fetch(WORKER + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${path} ${res.status} ${json.error || ''}`);
+  return json;
+}
+
+function emailFrom(idToken) {
+  try {
+    const p = idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent(escape(atob(p)))).email;
+  } catch (e) { return '?'; }
+}
+
+async function handleReturn() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('code') && !q.has('error')) return;
+  history.replaceState(null, '', location.pathname);
+  if (q.has('error')) return bad('Google returned error: ' + q.get('error'));
+  const saved = await kvGet('pkce');
+  if (!saved) return bad('Returned with a code, but this context has no saved PKCE verifier: the sign-in came back in a DIFFERENT context (e.g. Safari instead of the home-screen app).');
+  if (saved.state !== q.get('state')) return bad('state mismatch');
+  await kvDel('pkce');
+  try {
+    const t = await worker('/token', { code: q.get('code'), redirect_uri: REDIRECT, code_verifier: saved.verifier });
+    const email = emailFrom(t.id_token || '');
+    const first = (await kvGet('firstSignIn')) || Date.now();
+    await kvSet('auth', { refresh: t.refresh_token, access: t.access_token, exp: Date.now() + t.expires_in * 1000, email });
+    await kvSet('firstSignIn', first);
+    await ok(`Signed in as ${email}. Refresh token received: ${t.refresh_token ? 'yes' : 'NO'}. Scope: ${t.scope}`);
+  } catch (e) { await bad('Token exchange failed: ' + e.message); }
+  showWho();
+}
+
+async function showWho() {
+  const a = await kvGet('auth');
+  const first = await kvGet('firstSignIn');
+  const days = first ? ((Date.now() - first) / 86400000).toFixed(1) : null;
+  $('who').textContent = a ? `Signed in as ${a.email} · first sign-in ${days} days ago` : 'Not signed in';
+}
+
+async function token() {
+  const a = await kvGet('auth');
+  if (!a) throw new Error('not signed in');
+  if (a.access && a.exp > Date.now() + 60000) return a.access;
+  const t = await worker('/refresh', { refresh_token: a.refresh });
+  Object.assign(a, { access: t.access_token, exp: Date.now() + t.expires_in * 1000 });
+  await kvSet('auth', a);
+  return a.access;
+}
+
+async function drive(url, init = {}) {
+  const res = await fetch(url, { ...init, headers: { ...(init.headers || {}), authorization: 'Bearer ' + await token() } });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${res.status} ${json.error ? json.error.message : ''}`);
+  return json;
+}
+
+async function folderId() {
+  const q = encodeURIComponent(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const r = await drive(`${DRIVE}/files?q=${q}&fields=files(id)`);
+  if (r.files.length) return r.files[0].id;
+  const f = await drive(`${DRIVE}/files?fields=id`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: FOLDER, mimeType: 'application/vnd.google-apps.folder' }) });
+  return f.id;
+}
+
+async function createFile() {
+  const parent = await folderId();
+  const boundary = 'lumen' + randomText(8);
+  const meta = { name: 'hello-from-phone.txt', parents: [parent], mimeType: 'text/plain' };
+  const body = `--${boundary}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n` +
+    `--${boundary}\r\ncontent-type: text/plain\r\n\r\nHello from the phone, ${new Date().toISOString()}\r\n--${boundary}--`;
+  const f = await drive('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',
+    { method: 'POST', headers: { 'content-type': `multipart/related; boundary=${boundary}` }, body });
+  await ok(`Created ${f.name} in ${FOLDER}`);
+}
+
+async function listFiles() {
+  const r = await drive(`${DRIVE}/files?q=${encodeURIComponent('trashed=false')}&fields=files(name,mimeType,createdTime)&pageSize=100&orderBy=createdTime`);
+  await ok(`${r.files.length} file(s) visible: ` + (r.files.map(f => f.name).join(', ') || '(none)'));
+}
+
+async function renew() {
+  const a = await kvGet('auth');
+  if (!a) return bad('Not signed in');
+  const first = await kvGet('firstSignIn');
+  const t = await worker('/refresh', { refresh_token: a.refresh });
+  Object.assign(a, { access: t.access_token, exp: Date.now() + t.expires_in * 1000 });
+  await kvSet('auth', a);
+  await ok(`Renewed: new access token for ${t.expires_in}s. First sign-in was ${((Date.now() - first) / 86400000).toFixed(1)} days ago.`);
+}
+
+async function storage() {
+  const e = await navigator.storage.estimate();
+  const persisted = await navigator.storage.persisted();
+  const asked = persisted ? 'already' : await navigator.storage.persist();
+  await ok(`Storage: used ${(e.usage / 1e6).toFixed(1)} MB of ${(e.quota / 1e6).toFixed(0)} MB quota; persisted=${persisted}; persist() -> ${asked}; OPFS ${navigator.storage.getDirectory ? 'available' : 'MISSING'}`);
+}
+
+const blob50 = () => new Blob([new Uint8Array(50 * 1024 * 1024).map((_, i) => i & 255)]);
+
+async function idb50() {
+  const n = ((await kvGet('idbCount')) || 0) + 1;
+  await tx('blobs', 'readwrite', s => s.put(blob50(), 'b' + n));
+  await kvSet('idbCount', n);
+  const back = await tx('blobs', 'readonly', s => s.get('b' + n));
+  await ok(`IndexedDB: stored blob #${n} (now ${n * 50} MB), read back ${(back.size / 1e6).toFixed(1)} MB`);
+}
+
+async function opfs50() {
+  const root = await navigator.storage.getDirectory();
+  const n = ((await kvGet('opfsCount')) || 0) + 1;
+  const h = await root.getFileHandle('test' + n + '.bin', { create: true });
+  if (h.createWritable) {
+    const w = await h.createWritable(); await w.write(blob50()); await w.close();
+  } else {
+    throw new Error('createWritable not supported (would need a worker with createSyncAccessHandle)');
+  }
+  await kvSet('opfsCount', n);
+  const f = await h.getFile();
+  await ok(`OPFS: stored file #${n} (now ${n * 50} MB), read back ${(f.size / 1e6).toFixed(1)} MB`);
+}
+
+async function clearData() {
+  await tx('blobs', 'readwrite', s => s.clear());
+  await kvSet('idbCount', 0);
+  try {
+    const root = await navigator.storage.getDirectory();
+    for await (const name of root.keys()) await root.removeEntry(name);
+  } catch (e) {}
+  await kvSet('opfsCount', 0);
+  await ok('Cleared the 50 MB test data (sign-in and log kept)');
+}
+
+async function copyLog() {
+  const all = (await kvGet('log')) || [];
+  const text = `UA: ${navigator.userAgent}\n` + all.map(x => x.line).join('\n');
+  try { await navigator.clipboard.writeText(text); await ok('Log copied'); }
+  catch (e) { prompt('Copy this:', text); }
+}
+
+const wrap = fn => async () => { try { await fn(); } catch (e) { await bad(`${fn.name}: ${e.message}`); } finally { showWho(); } };
+$('signin').onclick = wrap(signIn);
+$('create').onclick = wrap(createFile);
+$('list').onclick = wrap(listFiles);
+$('renew').onclick = wrap(renew);
+$('storage').onclick = wrap(storage);
+$('idb').onclick = wrap(idb50);
+$('opfs').onclick = wrap(opfs50);
+$('clear').onclick = wrap(clearData);
+$('copy').onclick = wrap(copyLog);
+
+render((await kvGet('log')) || []);
+await log(`Page opened (${navigator.userAgent.match(/OS [\d_]+/)?.[0] || navigator.platform})`);
+await handleReturn();
+showWho();
+</script>
+</body>
+</html>
