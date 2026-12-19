@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com https://lumen-auth.moemenelsayeh.workers.dev; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lumen">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Lumen</title>
+<link rel="stylesheet" href="vendor/pdfjs/pdf_viewer.css">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+
+<!-- 1. Welcome: first open only, always light -->
+<section class="screen welcome" id="welcome" hidden>
+  <img class="art" src="welcome.svg" alt="">
+  <div class="w-text">
+    <h1 class="serif">Your books,<br>on every screen</h1>
+    <p>Pick up on your phone where you stopped on your laptop, with every bookmark and highlight.</p>
+  </div>
+  <button class="go" id="w-go" aria-label="Continue">›</button>
+  <div class="dots" aria-hidden="true"><i class="on"></i><i></i></div>
+  <a class="credit" href="https://storyset.com/" target="_blank" rel="noopener">Illustration by Storyset</a>
+</section>
+
+<!-- 2. Sign in -->
+<section class="screen signin" id="signin" hidden>
+  <img class="logo" src="icons/icon-192.png" alt="">
+  <h1>Lumen</h1>
+  <p class="sub">Sign in with the Google account that holds your Lumen library. Lumen only sees the files it puts in its own Drive folder.</p>
+  <p class="err" id="signin-err" hidden></p>
+  <button class="gbtn" id="signin-go"><span class="g">G</span> Continue with Google</button>
+  <p class="note">Your books stay in your own Google Drive.</p>
+</section>
+
+<!-- 3. Library -->
+<section class="screen library" id="library" hidden>
+  <header class="lib-head">
+    <div class="lib-title">
+      <h1>Library</h1>
+      <button class="sync-status" id="sync-status"></button>
+    </div>
+    <button class="round" id="btn-account" aria-label="Account and settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+    </button>
+    <label class="round add" aria-label="Add a PDF">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <input type="file" id="add-file" accept="application/pdf,.pdf" hidden>
+    </label>
+  </header>
+  <ul class="books" id="books"></ul>
+  <div class="empty-lib" id="empty-lib" hidden>
+    <p><b>No books yet.</b></p>
+    <p>Add books on your laptop (Lumen › cloud button › Sign in), or tap ＋ to add a PDF from Files.</p>
+  </div>
+</section>
+
+<!-- 4. Reader -->
+<section class="screen reader" id="reader" hidden>
+  <header class="rbar" id="rbar">
+    <button class="back" id="r-back">‹ Library</button>
+    <span class="ttl" id="r-title"></span>
+    <button class="ico" id="r-menu" aria-label="Contents, bookmarks and notes"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button class="ico" id="r-search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></button>
+    <button class="ico" id="r-bookmark" aria-label="Bookmark this page" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button>
+  </header>
+  <form class="findbar" id="findbar" hidden>
+    <input id="find-input" type="search" placeholder="Search in book" autocomplete="off" enterkeyhint="search">
+    <span class="find-count" id="find-count"></span>
+    <button type="button" class="ico" id="find-prev" aria-label="Previous match">‹</button>
+    <button type="button" class="ico" id="find-next" aria-label="Next match">›</button>
+    <button type="button" class="txt" id="find-close">Done</button>
+  </form>
+  <div class="viewerContainer" id="viewerContainer"><div class="pdfViewer" id="viewer"></div></div>
+  <footer class="rfoot" id="rfoot"><span id="r-page"></span></footer>
+  <div class="r-msg" id="r-msg" hidden></div>
+</section>
+
+<!-- Bottom sheets -->
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <div class="sheet-body" id="sheet-body"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+</body>
+</html>
