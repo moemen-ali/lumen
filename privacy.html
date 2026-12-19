@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen: privacy</title>
+<style>
+  body { font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2430; background: #fbfaf7;
+         max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+  h2 { font-size: 1.1rem; margin-top: 2rem; }
+  .muted { color: #6b7080; }
+</style>
+</head>
+<body>
+<h1>Lumen privacy policy</h1>
+<p class="muted">Last updated 19 December 2026</p>
+
+<p>Lumen is a personal PDF reader for a laptop and a phone. It keeps your books and your reading data
+(last page, bookmarks, highlights and notes) in your own Google Drive, so both devices show the same
+library.</p>
+
+<h2>What Lumen accesses</h2>
+<ul>
+  <li><strong>Google Drive, only the files Lumen creates</strong> (the <code>drive.file</code> permission):
+    a folder named <code>Lumen</code> with your books and a <code>library.json</code> file. Lumen cannot
+    see any other file in your Drive.</li>
+  <li><strong>Your email address</strong>, only to show which account is signed in.</li>
+</ul>
+
+<h2>Where your data goes</h2>
+<ul>
+  <li>Your books and reading data are stored in your Google Drive and on your own devices. They are not
+    sent to, stored on or shared with any other server.</li>
+  <li>Signing in uses a small helper service that turns Google's sign-in code into an access token. It
+    passes the request to Google and returns the answer. It does not log or store your tokens or any
+    data.</li>
+  <li>Lumen has no ads, no analytics and no tracking.</li>
+</ul>
+
+<h2>Removing access</h2>
+<p>Sign out in Lumen to forget the sign-in on that device. To remove Lumen's access completely, open
+<a href="https://myaccount.google.com/connections">your Google Account's third-party connections</a> and
+remove Lumen. Your files stay in your Drive until you delete them.</p>
+
+<h2>Google API data</h2>
+<p>Lumen's use of information received from Google APIs adheres to the
+<a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data
+Policy</a>, including the Limited Use requirements.</p>
+
+<h2>Questions</h2>
+<p>Open an issue at <a href="https://github.com/moemen-ali/lumen/issues">github.com/moemen-ali/lumen</a>.</p>
+</body>
+</html>
