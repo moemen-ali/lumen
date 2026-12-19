@@ -65,7 +65,9 @@ function selectionRects() {
     const [bx, by] = pv.viewport.convertToPdfPoint(right - box.left, bottom - box.top);
     rects.push([Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)].map(v => Math.round(v * 10) / 10));
     // Draw the rect back from PDF space, to check the round trip lines up with the text.
-    const [x1, y1, x2, y2] = pv.viewport.convertToViewportRectangle(rects[rects.length - 1]);
+    const [px1, py1, px2, py2] = rects[rects.length - 1];
+    const [x1, y1] = pv.viewport.convertToViewportPoint(px1, py1);
+    const [x2, y2] = pv.viewport.convertToViewportPoint(px2, py2);
     const m = document.createElement('div');
     m.className = 'mark';
     Object.assign(m.style, { left: Math.min(x1, x2) + 'px', top: Math.min(y1, y2) + 'px',
