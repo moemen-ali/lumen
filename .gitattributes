@@ -2,3 +2,9 @@
 *.png binary
 *.ico binary
 *.wasm binary
+*.bcmap binary
+*.pfb binary
+*.ttf binary
+*.otf binary
+*.icc binary
+*.svg -text
