@@ -30,9 +30,17 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .w-text { text-align: center; max-width: 340px; margin-top: 8px; }
 .w-text h1 { margin: 0 0 12px; font-size: 30px; line-height: 1.15; font-weight: 600; }
 .w-text p { margin: 0; font-size: 15px; color: #6a707b; line-height: 1.45; }
-.go { flex: none; width: 62px; height: 62px; margin: 28px 0 14px; border-radius: 50%; background: #3355e0; color: #fff; font-size: 30px; line-height: 1;
-  display: grid; place-items: center; box-shadow: 0 0 0 8px #3355e022; padding-bottom: 3px; }
-.go:active { transform: scale(.96); }
+.go { flex: none; position: relative; width: 76px; height: 76px; margin: 26px 0 14px; padding: 0; border-radius: 50%; background: none;
+  display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+.go .ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.go .ring circle { fill: none; stroke-width: 2.5; }
+.go .ring .track { stroke: #3355e012; }
+.go .ring .arc { stroke: #3355e0; stroke-linecap: round; stroke-dasharray: 62 400; transform: rotate(-100deg); transform-origin: 38px 38px; }
+.go .knob { width: 52px; height: 52px; border-radius: 50%; background: #3355e0; display: grid; place-items: center;
+  box-shadow: 0 8px 18px -4px #3355e073, 0 2px 4px #3355e026; transition: transform .15s ease; }
+.go .knob svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.go:active .knob { transform: scale(.94); }
+.go:focus-visible { outline: 2px solid #3355e0; outline-offset: 4px; }
 .dots { display: flex; gap: 5px; }
 .dots i { width: 6px; height: 6px; border-radius: 3px; background: #8b909955; }
 .dots i.on { width: 16px; background: #3355e0; }

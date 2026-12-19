@@ -1,6 +1,6 @@
 // phone/sw.js: keeps the app (and pdf.js) available offline. Google API calls are never cached.
 // VERSION is stamped by tools/build-phone.ps1 on every build, so a new release replaces the old cache.
-const VERSION = '20261219234646-4847609';
+const VERSION = '20261219235135-2c30a29';
 const CACHE = 'lumen-' + VERSION;
 const CORE = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'welcome.svg', 'privacy.html',
